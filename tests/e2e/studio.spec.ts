@@ -289,6 +289,51 @@ test("contact validation, retained error state and successful retry use only an 
     await expect(page.getByLabel("Full name", { exact: true })).toHaveValue("");
 });
 
+test("contact fields expose localized errors until corrected", async ({ page }) => {
+    let requests = 0;
+    await page.route("**/api/contact", async (route) => {
+        requests++;
+        await route.abort();
+    });
+    await page.goto("/es/contact");
+    await page.locator(".cookie-reject").click();
+
+    const form = page.locator("form");
+    const name = form.getByLabel("Nombre completo", { exact: true });
+    const email = form.getByLabel("Correo electrónico", { exact: true });
+    const type = form.getByLabel("Tipo de proyecto", { exact: true });
+    const message = form.getByLabel("Cuéntanos tu proyecto", { exact: true });
+    const errors = [
+        [name, "El nombre es obligatorio"],
+        [email, "Introduce una dirección de correo válida"],
+        [type, "Selecciona el tipo de proyecto"],
+        [message, "Por favor escribe al menos 20 caracteres"],
+    ] as const;
+
+    await email.fill("not-an-email");
+    await form.getByRole("button", { name: "Enviar mensaje", exact: true }).click();
+
+    await expect(name).toBeFocused();
+    for (const [field, error] of errors) {
+        await expect(field).toHaveAttribute("aria-invalid", "true");
+        await expect(field).toHaveAccessibleDescription(error);
+        await expect(form.getByText(error, { exact: true })).toBeVisible();
+    }
+
+    await name.fill("Studio QA");
+    await email.fill("qa@example.com");
+    await type.selectOption("web");
+    await message.fill("Una consulta local con datos sintéticos para Studio.");
+
+    await expect(message).toBeFocused();
+    for (const [field, error] of errors) {
+        await expect(field).not.toHaveAttribute("aria-invalid", "true");
+        await expect(field).toHaveAccessibleDescription("");
+        await expect(form.getByText(error, { exact: true })).toHaveCount(0);
+    }
+    expect(requests).toBe(0);
+});
+
 test("menu retains keyboard focus and locale selection preserves the current page", async ({
     page,
     isMobile,

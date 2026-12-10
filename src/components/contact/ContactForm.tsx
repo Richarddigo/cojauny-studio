@@ -122,10 +122,12 @@ export default function ContactForm() {
                     type="text"
                     autoComplete="name"
                     placeholder={t("form.name_placeholder")}
+                    aria-invalid={errors.name ? true : undefined}
+                    aria-describedby={errors.name ? "name-error" : undefined}
                     className={`${inputBase} ${errors.name ? "border-error" : ""}`}
                     {...register("name")}
                 />
-                {errors.name && <p className={errorClass} {...errorProps}>{errors.name.message}</p>}
+                {errors.name && <p id="name-error" className={errorClass} {...errorProps}>{errors.name.message}</p>}
             </div>
 
             {/* Email */}
@@ -136,10 +138,12 @@ export default function ContactForm() {
                     type="email"
                     autoComplete="email"
                     placeholder={t("form.email_placeholder")}
+                    aria-invalid={errors.email ? true : undefined}
+                    aria-describedby={errors.email ? "email-error" : undefined}
                     className={`${inputBase} ${errors.email ? "border-error" : ""}`}
                     {...register("email")}
                 />
-                {errors.email && <p className={errorClass} {...errorProps}>{errors.email.message}</p>}
+                {errors.email && <p id="email-error" className={errorClass} {...errorProps}>{errors.email.message}</p>}
             </div>
 
             {/* Type */}
@@ -147,6 +151,9 @@ export default function ContactForm() {
                 <label htmlFor="type" className={labelBase}>{t("form.type")}</label>
                 <select
                     id="type"
+                    defaultValue=""
+                    aria-invalid={errors.type ? true : undefined}
+                    aria-describedby={errors.type ? "type-error" : undefined}
                     className={`${inputBase} cursor-pointer ${errors.type ? "border-error" : ""}`}
                     {...register("type")}
                 >
@@ -156,7 +163,7 @@ export default function ContactForm() {
                     <option value="consulting">{t("form.type_consulting")}</option>
                     <option value="other">{t("form.type_other")}</option>
                 </select>
-                {errors.type && <p className={errorClass} {...errorProps}>{errors.type.message}</p>}
+                {errors.type && <p id="type-error" className={errorClass} {...errorProps}>{errors.type.message}</p>}
             </div>
 
             {/* Message */}
@@ -166,10 +173,12 @@ export default function ContactForm() {
                     id="message"
                     rows={5}
                     placeholder={t("form.message_placeholder")}
+                    aria-invalid={errors.message ? true : undefined}
+                    aria-describedby={errors.message ? "message-error" : undefined}
                     className={`${inputBase} resize-none ${errors.message ? "border-error" : ""}`}
                     {...register("message")}
                 />
-                {errors.message && <p className={errorClass} {...errorProps}>{errors.message.message}</p>}
+                {errors.message && <p id="message-error" className={errorClass} {...errorProps}>{errors.message.message}</p>}
             </div>
 
             {status === "error" && (
