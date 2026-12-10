@@ -1,134 +1,80 @@
 # Cojauny Studio
 
-Studio site for [Cojauny](https://cojauny.com) — software engineering, web development and consulting. Built with the Next.js App Router and `next-intl`, deployed on Vercel.
+Cojauny Studio is the software engineering, web development and consulting site in the [Cojauny](https://cojauny.com) ecosystem. The public address is [studio.cojauny.com](https://studio.cojauny.com). The site uses the Next.js App Router, React, TypeScript, Tailwind CSS and `next-intl`. See [package.json](package.json) and [package-lock.json](package-lock.json) for the current toolchain.
 
-**Live:** https://studio.cojauny.com
+## Local development
 
-## Stack
-
-- Next.js 16 (App Router, Turbopack) · React 19 · TypeScript strict
-- next-intl 4 (locales: `en`, `es`, `de`, `localePrefix: "always"`)
-- Tailwind v4 + design tokens in `src/app/globals.css`
-- Resend for transactional email · Zod 4 · React Hook Form
-- Vercel Analytics
-
-## Development
+Use the latest Node.js 22 LTS patch (at least 22.13) and npm. This satisfies the locked build, lint and accessibility tooling.
 
 ```powershell
-npm install
+npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. English uses `/`; Spanish, German and French use `/es`, `/de` and `/fr`. Locale detection is disabled. For production previews use matching bind and request hosts, e.g. `npm run start -- --hostname localhost --port 3002` and `http://localhost:3002`; mixing an IP bind with locale rewrites can create a local redirect loop.
+Open <http://localhost:3000>. You can browse the pages without configuring email or analytics. For an optimized local preview, run `npm run build`, then `npm run start -- --hostname localhost --port 3002` and open <http://localhost:3002>. Use the same hostname in both places. Mixing `localhost` and `127.0.0.1` can cause redirects during local previews.
 
-### Environment variables
+## Locales and source layout
 
-Create `.env.local` with:
+English is the default and has no URL prefix. Spanish, German and French use `/es`, `/de` and `/fr`. The same rule applies to subpages, such as `/services` and `/fr/services`. Automatic locale detection is disabled. See the [routing configuration](src/i18n/routing.ts).
 
-```
-RESEND_API_KEY=re_...
-# Optional — distributed rate limit (falls back to in-memory when missing)
-UPSTASH_REDIS_REST_URL=https://....upstash.io
-UPSTASH_REDIS_REST_TOKEN=AY...
-```
+| Area | Where to make changes |
+| --- | --- |
+| Home, services, projects, about, contact and legal pages | [Localized routes](src/app/%5Blocale%5D) |
+| Interface translations | [Message catalogs](messages) and [locale configuration](src/locales/config.ts) |
+| Navigation, forms and reusable sections | [Components](src/components) |
+| Global styles and visual design tokens | [Global stylesheet](src/app/globals.css) |
+| Contact submission and liveness | [Contact route](src/app/api/contact/route.ts) and [health route](src/app/api/health/route.ts) |
 
-## Scripts
+## Contact configuration
 
-| Script | What it does |
-|---|---|
-| `npm run dev` | Dev server with Turbopack |
-| `npm run build` | Production build (typecheck + lint included) |
-| `npm run start` | Serve the production build |
-| `npm run lint` | ESLint (strict: `unused-imports`, `jsx-a11y`) |
-| `npm run analyze` | Build with `@next/bundle-analyzer` enabled |
-| `npm run test:e2e` | Playwright smoke + axe-core a11y suites |
-| `npm run test:e2e:ui` | Playwright in interactive UI mode |
+Use `.env.local` for settings on your machine. Configure each deployed environment separately. Keep service secrets in the environment.
 
-## Testing
+| Variable | When it is used |
+| --- | --- |
+| `RESEND_API_KEY` | Required for actual email delivery. |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` | Set both to enable the Turnstile widget and server verification. The site key is public. |
+| `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Optional pair for distributed rate limiting. The route uses an in-memory limiter otherwise. |
+| `RESEND_SEGMENT_STUDIO` | Optional Resend segment for contact submissions. |
 
-End-to-end tests live in `tests/e2e/`:
+The [contact form](src/components/contact/ContactForm.tsx) submits to `POST /api/contact`. For local form checks, the Playwright Studio suite intercepts submissions and exercises validation, an error response and a successful retry without sending email.
 
-- `smoke.spec.ts` — locale routing (`/en`, `/es`, `/de`), nav, hreflang, key pages, 404, `/api/health`.
-- `a11y.spec.ts` — axe-core scan of every locale's main routes (WCAG 2 A/AA), fails on `critical` or `serious` violations.
+## Local verification
 
-One-time setup downloads browser binaries (~150 MB):
-
-```powershell
-npx playwright install --with-deps
-```
-
-Then run:
-
-```powershell
-npm run test:e2e        # headless run
-npm run test:e2e:ui     # interactive UI mode
-```
-
-`playwright.config.ts` boots `npm run build && npm run start` against `http://localhost:3000` automatically. Override with `PLAYWRIGHT_BASE_URL=https://...` to run against a deployed environment.
-
-## Project layout
-
-```
-src/
-├── app/
-│   ├── [locale]/         # localised routes (force-static)
-│   ├── api/
-│   │   ├── contact/      # form endpoint (Resend + rate limit)
-│   │   └── health/       # GET /api/health (edge runtime)
-│   ├── sitemap.ts
-│   └── robots.ts
-├── components/
-│   ├── contact/          # ContactForm (RHF + Zod, honeypot)
-│   ├── layout/           # Header, Footer, LanguageSwitcher
-│   ├── legal/            # LegalLayout + content blocks
-│   ├── sections/         # Hero, Services, Projects, CTA, Sponsors…
-│   ├── seo/              # JsonLd (Organization + WebSite schemas)
-│   └── ui/               # Button, Icon, AnimateIn, logos
-├── i18n/                 # next-intl routing + request config
-├── lib/                  # seo, email, ratelimit helpers
-├── locales/
-└── messages/             # en.json · es.json · de.json · fr.json
-tests/e2e/                # Playwright specs
-```
-
-## Deployment
-
-Vercel auto-builds on push to `main`. Required environment variables in **Project → Settings → Environment Variables**: `RESEND_API_KEY` (and optionally the `UPSTASH_REDIS_REST_*` pair).
-
-Post-deploy smoke:
-
-```powershell
-curl.exe https://studio.cojauny.com/api/health
-```
-
-Should return `200 OK` with `{"status":"ok",...}`.
-
-See [AUDIT.md](AUDIT.md) for the architectural audit and [AUDIT2.md](AUDIT2.md) for the remaining backlog (split between automatable and manual actions).
-
-
-## Studio visual identity and local review
-
-The studio retains its original navy, blue and purple brand palette and original local logo/icon assets. A panoramic sans-serif brief leads into an index of the three existing projects, a service register and the working process. The project index uses the original Cojauny and FC Español logo assets; Cuatro Sotas is identified by its title rather than an invented mark. Development/coming-soon statuses and existing project destinations are retained; promotional counters have been removed.
-
-The contact validation, Turnstile integration, server origin/rate limits and email API remain unchanged. `tests/e2e/studio.spec.ts` intercepts every form submission and analytics endpoint; it sends no real email or analytics. The consent store shares changes across components/tabs. Analytics loads only after acceptance, and the official `beforeSend` callback reads the current choice for each future event. Footer preferences withdraw the current choice before opening the banner. A failed write/removal keeps that tab's newer choice ahead of stale readable storage; a successful write or external storage event reconciles it. No unmount-based SDK cleanup or cancellation of already-sent requests is claimed.
-
-Local checks:
+Run lint, type checking and consent unit tests independently. Use the build command to produce a local production build.
 
 ```powershell
 npm run lint
 npx tsc --noEmit
 npm run test:consent
 npm run build
-# In another terminal, after the production server above is ready:
-$env:PLAYWRIGHT_BASE_URL = 'http://localhost:3002'
-$env:PLAYWRIGHT_CHANNEL = 'chrome' # Optional installed official Chrome; default is Playwright Chromium.
-npm run test:e2e -- --workers=1
 ```
 
-Next.js, its bundle analyzer and ESLint config are aligned at the official stable 16.4.6 release. Compatible ranges were refreshed without overrides or force; remaining development audit findings must be reported separately from the production-only audit. No deployment or production configuration is established by the local preview.
+Install the browser once with `npx playwright install chromium`, then run `npm run test:e2e`. Run `npm run test:e2e:ui` for Playwright's interactive view. The [Playwright configuration](playwright.config.ts) defines desktop Chromium and an emulated Pixel 7. It starts a production build and server at `http://localhost:3000` unless `PLAYWRIGHT_BASE_URL` points to an existing server. For example, with the local production preview already running on port 3002:
 
-Local validation on 2026-11-16: lint, TypeScript, two consent unit cases, production build (47 generated pages), and all 48 Playwright checks passed with one worker across desktop and mobile. All four localized social-image routes returned PNG/200. The complete npm audit retains seven moderate development-package findings; the production-only audit reports zero. This is local evidence, not a deployed-state or legal certification. See [the scoped receipt](docs/evidence/studio-identity-local-20261116.json).
+```powershell
+$env:PLAYWRIGHT_BASE_URL = 'http://localhost:3002'
+npm run test:e2e
+```
 
-Git-triggered Vercel deployments are explicitly disabled in `vercel.json` (`git.deploymentEnabled: false`). This repository change does not modify Vercel project settings or deploy a site.
+- [Smoke checks](tests/e2e/smoke.spec.ts) cover the four localized homepages, key English routes, the 404 page and the health endpoint.
+- [Axe checks](tests/e2e/a11y.spec.ts) scan selected English pages and report critical and serious violations.
+- [Studio browser checks](tests/e2e/studio.spec.ts) exercise keyboard navigation, language switching, small viewports, reduced motion, analytics consent and the intercepted contact flow.
 
-The original brand restoration also passed lint, TypeScript, both consent unit tests, the 47-page production build and all 48 browser checks on 2026-11-16. See [the original-brand receipt](docs/evidence/studio-original-brand-local-20261116.json) for baseline color/asset comparisons and refreshed desktop/mobile captures.
+To inspect bundle sizes locally, use `npm run analyze`.
+
+## Deployments and health
+
+[Vercel configuration](vercel.json) disables Git-triggered deployments. The repository's [GitHub execution policy](AGENTS.md) governs permission for hosted workflows, and [the CI workflow](.github/workflows/ci.yml) is configured for manual dispatch.
+
+To check the liveness of a local preview, run:
+
+```powershell
+curl.exe http://localhost:3002/api/health
+```
+
+A running server returns `200 OK` with `"status":"ok"`. The endpoint reports that the site server is responding.
+
+## Project history
+
+- [Studio visual identity review](docs/evidence/studio-identity-local-20261116.json) and [original brand restoration review](docs/evidence/studio-original-brand-local-20261116.json) record the local checks from 16 November 2026.
+- [Manual workflow migration](tareas/tarea-011-github-manual-only.md) records the October 2026 change and its delivery checks.
