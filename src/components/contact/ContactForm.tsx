@@ -49,7 +49,7 @@ export default function ContactForm() {
                 company: z.string().max(0).optional(),
             })
         ),
-        defaultValues: { company: "" },
+        defaultValues: { company: "", type: "" },
     });
 
     async function onSubmit(data: FormData) {
@@ -151,7 +151,6 @@ export default function ContactForm() {
                 <label htmlFor="type" className={labelBase}>{t("form.type")}</label>
                 <select
                     id="type"
-                    defaultValue=""
                     aria-invalid={errors.type ? true : undefined}
                     aria-describedby={errors.type ? "type-error" : undefined}
                     className={`${inputBase} cursor-pointer ${errors.type ? "border-error" : ""}`}
