@@ -198,6 +198,37 @@ test("unreadable browser storage starts denied and an explicit tab choice remain
     expect(await emit(page)).toBe(false);
 });
 
+test.describe("contact with JavaScript disabled", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("click and Enter leave contact data off the network and URL", async ({ page }) => {
+        await page.goto("/contact");
+        const form = page.locator("form");
+        const submit = form.getByRole("button", { name: "Send message", exact: true });
+        const email = form.getByLabel("Email address", { exact: true });
+        const originalUrl = page.url();
+        let submissions = 0;
+        await page.route("**/contact*", async (route) => {
+            submissions++;
+            await route.abort();
+        });
+
+        await form.getByLabel("Full name", { exact: true }).fill("Studio QA");
+        await email.fill("qa@example.com");
+        await form.getByLabel("Project type", { exact: true }).selectOption("web");
+        await form.getByLabel("Tell us about your project", { exact: true }).fill("A synthetic project inquiry for Studio QA.");
+
+        await submit.click({ force: true });
+        await email.press("Enter");
+
+        await expect(submit).toBeDisabled();
+        await expect(form).toHaveAttribute("method", "post");
+        await expect(page).toHaveURL(originalUrl);
+        await expect(email).toHaveValue("qa@example.com");
+        expect(submissions).toBe(0);
+    });
+});
+
 test("contact validation, retained error state and successful retry use only an intercepted API", async ({
     page,
 }) => {

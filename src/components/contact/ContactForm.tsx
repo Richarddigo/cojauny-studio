@@ -4,13 +4,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useRef, useState } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
 import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/Icon";
 import AnimateIn from "@/components/ui/AnimateIn";
 
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+const subscribeToHydration = () => () => {};
 
 type FormData = {
     name: string;
@@ -30,6 +31,8 @@ export default function ContactForm() {
     const [errorMsg, setErrorMsg] = useState("");
     const [turnstileToken, setTurnstileToken] = useState("");
     const turnstileRef = useRef<TurnstileInstance>(null);
+    // Keep native submission disabled until React can handle the form.
+    const isHydrated = useSyncExternalStore(subscribeToHydration, () => true, () => false);
 
     const {
         register,
@@ -98,7 +101,7 @@ export default function ContactForm() {
     }
 
     return (
-        <form onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} noValidate className="space-y-5">
+        <form method="post" onSubmit={(e) => { void handleSubmit(onSubmit)(e); }} noValidate className="space-y-5">
             {/* Honeypot — hidden from real users, bots will fill it. */}
             <div aria-hidden="true" className="absolute left-[-9999px] top-[-9999px] w-px h-px overflow-hidden">
                 <label htmlFor="company">Company</label>
@@ -196,7 +199,7 @@ export default function ContactForm() {
                 size="lg"
                 className="w-full justify-center"
                 loading={status === "loading"}
-                disabled={TURNSTILE_SITE_KEY !== "" && turnstileToken === ""}
+                disabled={!isHydrated || (TURNSTILE_SITE_KEY !== "" && turnstileToken === "")}
             >
                 {status === "loading" ? t("form.sending") : t("form.submit")}
             </Button>
