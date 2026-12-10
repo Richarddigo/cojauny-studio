@@ -13,7 +13,7 @@ type LangMap = Record<string, string>;
  */
 function localeUrl(l: string, cleanPath: string) {
   return l === routing.defaultLocale
-    ? `${SITE_URL}${cleanPath || "/"}`
+    ? `${SITE_URL}${cleanPath}`
     : `${SITE_URL}/${l}${cleanPath}`;
 }
 
