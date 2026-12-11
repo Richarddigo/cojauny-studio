@@ -4,7 +4,7 @@ Cojauny Studio is the software engineering, web development and consulting site 
 
 ## Local development
 
-Use the latest Node.js 22 LTS patch (at least 22.13) and npm. This satisfies the locked build, lint and accessibility tooling.
+Use Node.js 22.13 or later within the 22.x release line, with npm. This satisfies the locked build, lint and accessibility tooling.
 
 ```powershell
 npm ci
@@ -21,6 +21,7 @@ English is the default and has no URL prefix. Spanish, German and French use `/e
 | --- | --- |
 | Home, services, projects, about, contact and legal pages | [Localized routes](src/app/%5Blocale%5D) |
 | Interface translations | [Message catalogs](messages) and [locale configuration](src/locales/config.ts) |
+| Canonical URLs and language alternates | [Shared SEO helper](src/lib/seo.ts) and [sitemap](src/app/sitemap.ts) |
 | Navigation, forms and reusable sections | [Components](src/components) |
 | Global styles and visual design tokens | [Global stylesheet](src/app/globals.css) |
 | Contact submission and liveness | [Contact route](src/app/api/contact/route.ts) and [health route](src/app/api/health/route.ts) |
@@ -36,7 +37,9 @@ Use `.env.local` for settings on your machine. Configure each deployed environme
 | `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Optional pair for distributed rate limiting. The route uses an in-memory limiter otherwise. |
 | `RESEND_SEGMENT_STUDIO` | Optional Resend segment for contact submissions. |
 
-The [contact form](src/components/contact/ContactForm.tsx) submits to `POST /api/contact`. For local form checks, the Playwright Studio suite intercepts submissions and exercises validation, an error response and a successful retry without sending email.
+The [contact form](src/components/contact/ContactForm.tsx) enables submission after React hydrates. It sends JSON to `POST /api/contact` and associates translated validation messages with the fields they describe.
+
+Use `npm run dev` for local contact API checks with authorized test credentials. The [contact route](src/app/api/contact/route.ts) allows local origins on ports 3000–3002 in development. In production mode, the route rejects a supplied `Origin` outside the Studio allowlist. For contact UI checks on a local `next start` preview, use the Playwright tests with their intercepted API.
 
 ## Local verification
 
@@ -49,22 +52,22 @@ npm run test:consent
 npm run build
 ```
 
-Install the browser once with `npx playwright install chromium`, then run `npm run test:e2e`. Run `npm run test:e2e:ui` for Playwright's interactive view. The [Playwright configuration](playwright.config.ts) defines desktop Chromium and an emulated Pixel 7. It starts a production build and server at `http://localhost:3000` unless `PLAYWRIGHT_BASE_URL` points to an existing server. For example, with the local production preview already running on port 3002:
+Install the browser once with `npx playwright install chromium`, then run `npm run test:e2e`. Run `npm run test:e2e:ui` for Playwright's interactive view. The [Playwright configuration](playwright.config.ts) defines desktop Chromium and an emulated Pixel 7. With `PLAYWRIGHT_BASE_URL` unset, Playwright uses `http://localhost:3000` by default, reusing an existing server in local runs or building and starting one when needed. Set `PLAYWRIGHT_BASE_URL` to use a server you started separately. For example, with the local production preview already running on port 3002:
 
 ```powershell
 $env:PLAYWRIGHT_BASE_URL = 'http://localhost:3002'
 npm run test:e2e
 ```
 
-- [Smoke checks](tests/e2e/smoke.spec.ts) cover the four localized homepages, key English routes, the 404 page and the health endpoint.
+- [Smoke checks](tests/e2e/smoke.spec.ts) cover the four localized homepages, key English routes, the 404 page and the health endpoint. The sitemap test checks that URLs omit `/en` prefixes, verifies the canonical English home URL and checks the four localized contact URLs against the pages' canonical tags. It also checks the sitemap's language alternates for the contact entries.
 - [Axe checks](tests/e2e/a11y.spec.ts) scan selected English pages and report critical and serious violations.
-- [Studio browser checks](tests/e2e/studio.spec.ts) exercise keyboard navigation, language switching, small viewports, reduced motion, analytics consent and the intercepted contact flow.
+- [Studio browser checks](tests/e2e/studio.spec.ts) exercise keyboard navigation, language switching, small viewports, reduced motion and analytics consent. Contact tests cover disabled submission with JavaScript off, accessible Spanish field errors, retained input after an intercepted API failure and a successful retry. These tests use synthetic data and intercept requests in the browser.
 
-To inspect bundle sizes locally, use `npm run analyze`.
+To generate a local bundle report with the configured analyzer, run `npm run analyze -- --webpack`.
 
 ## Deployments and health
 
-[Vercel configuration](vercel.json) disables Git-triggered deployments. The repository's [GitHub execution policy](AGENTS.md) governs permission for hosted workflows, and [the CI workflow](.github/workflows/ci.yml) is configured for manual dispatch.
+The checked-in [Vercel configuration](vercel.json) disables Git-triggered deployments. The repository's [GitHub execution policy](AGENTS.md) keeps Actions disabled and requires authorization for each hosted execution. The retained [manual CI workflow](.github/workflows/ci.yml) still selects Node.js 20. The locked `@axe-core/playwright` package requires Node.js 22.12 or later, so use the Node.js 22 version specified under local development for the full local toolchain.
 
 To check the liveness of a local preview, run:
 
@@ -72,7 +75,7 @@ To check the liveness of a local preview, run:
 curl.exe http://localhost:3002/api/health
 ```
 
-A running server returns `200 OK` with `"status":"ok"`. The endpoint reports that the site server is responding.
+A running server returns `200 OK` with `"status":"ok"`, the service name and a timestamp. The commit and region fields are populated when the corresponding Vercel variables are present.
 
 ## Project history
 
