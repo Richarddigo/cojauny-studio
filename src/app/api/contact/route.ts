@@ -121,13 +121,14 @@ export async function POST(req: NextRequest) {
   const adminEmail = buildContactAdminEmail({ name, email, type, message, locale });
 
   try {
-    await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: "Cojauny Studio <noreply@cojauny.com>",
       to:   ["studio@cojauny.com"],
       replyTo: sanitizeHeader(email),
       subject: sanitizeHeader(adminEmail.subject),
       html: adminEmail.html,
     });
+    if (error) throw new Error(error.name);
   } catch (err) {
     console.error("[contact] Resend error:", err);
     return NextResponse.json({ error: "Failed to send email." }, { status: 502 });
