@@ -41,6 +41,8 @@ The [contact form](src/components/contact/ContactForm.tsx) enables submission af
 
 Use `npm run dev` for local contact API checks with authorized test credentials. The [contact route](src/app/api/contact/route.ts) allows local origins on ports 3000–3002 in development. In production mode, the route rejects a supplied `Origin` outside the Studio allowlist. For contact UI checks on a local `next start` preview, use the Playwright tests with their intercepted API.
 
+**Production evidence pending.** Confirm which contact integrations and analytics providers are enabled in the deployed environment and what data they retain. Verify delivery to the Studio inbox and the sender's confirmation email. The public 48-hour response promise requires separate operational evidence.
+
 ## Local verification
 
 Run `npm run docs:check` to verify inline local file paths in the README, npm script names, the documented Node.js minimum and the manual workflow configuration. This check uses Node.js built-ins and can run before `npm ci`.

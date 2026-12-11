@@ -4,11 +4,13 @@ export function LegalLayout({
     title,
     subtitle,
     backLabel,
+    sectionLabel = "Legal",
     children,
 }: {
     title: string;
     subtitle: string;
     backLabel: string;
+    sectionLabel?: string;
     children: React.ReactNode;
 }) {
     return (
@@ -22,7 +24,7 @@ export function LegalLayout({
                 </Link>
                 <div className="mb-10">
                     <span className="text-accent text-xs font-semibold uppercase tracking-widest">
-                        Legal
+                        {sectionLabel}
                     </span>
                     <h1 className="text-3xl md:text-4xl font-bold text-text mt-2">{title}</h1>
                     <p className="mt-3 text-muted text-sm">{subtitle}</p>
