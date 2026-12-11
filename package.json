@@ -10,7 +10,8 @@
     "analyze": "cross-env ANALYZE=true next build",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:consent": "node --test tests/consent.test.mjs"
+    "test:consent": "node --test tests/consent.test.mjs",
+    "docs:check": "node scripts/check-docs.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

@@ -4,7 +4,7 @@ Cojauny Studio is the software engineering, web development and consulting site 
 
 ## Local development
 
-Use Node.js 22.13 or later within the 22.x release line, with npm. This satisfies the locked build, lint and accessibility tooling.
+Use Node.js 22.13.0 or later within the 22.x release line, with npm. This satisfies the locked build, lint and accessibility tooling.
 
 ```powershell
 npm ci
@@ -43,6 +43,8 @@ Use `npm run dev` for local contact API checks with authorized test credentials.
 
 ## Local verification
 
+Run `npm run docs:check` to verify inline local file paths in the README, npm script names, the documented Node.js minimum and the manual workflow configuration. This check uses Node.js built-ins and can run before `npm ci`.
+
 Run lint, type checking and consent unit tests independently. Use the build command to produce a local production build.
 
 ```powershell
@@ -67,7 +69,7 @@ To generate a local bundle report with the configured analyzer, run `npm run ana
 
 ## Deployments and health
 
-The checked-in [Vercel configuration](vercel.json) disables Git-triggered deployments. The repository's [GitHub execution policy](AGENTS.md) keeps Actions disabled and requires authorization for each hosted execution. The retained [manual CI workflow](.github/workflows/ci.yml) still selects Node.js 20. The locked `@axe-core/playwright` package requires Node.js 22.12 or later, so use the Node.js 22 version specified under local development for the full local toolchain.
+The checked-in [Vercel configuration](vercel.json) disables Git-triggered deployments. The repository's [GitHub execution policy](AGENTS.md) keeps Actions disabled and requires authorization for each hosted execution. The retained [manual CI workflow](.github/workflows/ci.yml) uses the same Node.js 22.x range as local development.
 
 To check the liveness of a local preview, run:
 
